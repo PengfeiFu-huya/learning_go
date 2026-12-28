@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GoQuest · Go 语言打怪升级学习看板</title>
+<style>
+  :root {
+    --bg: #0d1520;
+    --panel: #152334;
+    --panel-2: #1c2f45;
+    --border: #2a4260;
+    --text: #e7f1fa;
+    --muted: #93abc4;
+    --accent: #5ad7ff;
+    --accent-2: #7c9cff;
+    --ok: #4ade80;
+    --warn: #fbbf24;
+    --danger: #f87171;
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: radial-gradient(1200px 600px at 15% -10%, #16304d 0%, var(--bg) 60%);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    line-height: 1.55;
+    min-height: 100vh;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 28px 20px 60px; }
+  header h1 { margin: 0 0 6px; font-size: 1.8rem; letter-spacing: .02em; }
+  header h1 span { color: var(--accent); }
+  .subtitle { color: var(--muted); margin: 0 0 20px; font-size: .95rem; }
+  .hero {
+    background: linear-gradient(135deg, var(--panel), var(--panel-2));
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px 22px;
+    margin-bottom: 22px;
+  }
+  .hero-top { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; }
+  .rank { display: flex; align-items: baseline; gap: 12px; }
+  .rank .badge {
+    background: rgba(90, 215, 255, .12);
+    color: var(--accent);
+    border: 1px solid rgba(90, 215, 255, .35);
+    border-radius: 999px;
+    padding: 4px 14px;
+    font-weight: 700;
+    font-size: .9rem;
+  }
+  .rank .xp { color: var(--muted); font-size: .9rem; }
+  .stats { display: flex; gap: 18px; flex-wrap: wrap; font-size: .9rem; color: var(--muted); }
+  .stats strong { color: var(--text); font-size: 1.05rem; }
+  .bar { height: 10px; background: #0a121c; border-radius: 999px; overflow: hidden; margin-top: 14px; border: 1px solid var(--border); }
+  .bar > i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--accent), var(--accent-2)); transition: width .25s ease; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 18px; }
+  .toolbar .group { display: flex; gap: 6px; flex-wrap: wrap; }
+  button, .file-btn {
+    background: var(--panel);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 7px 12px;
+    font-size: .86rem;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  button:hover, .file-btn:hover { border-color: var(--accent); }
+  button.active { background: rgba(90, 215, 255, .16); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  button.danger { color: var(--danger); }
+  .spacer { flex: 1; }
+  .notice {
+    font-size: .84rem;
+    color: var(--warn);
+    background: rgba(251, 191, 36, .08);
+    border: 1px solid rgba(251, 191, 36, .25);
+    border-radius: 8px;
+    padding: 9px 12px;
+    margin-bottom: 20px;
+  }
+  .level {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin-bottom: 16px;
+    overflow: hidden;
+  }
+  .level-head {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+    padding: 15px 18px 12px;
+    background: rgba(255,255,255,.02);
+  }
+  .lv-tag {
+    font-size: .75rem; font-weight: 800; letter-spacing: .06em;
+    color: #0d1520; background: var(--accent);
+    border-radius: 6px; padding: 3px 8px;
+  }
+  .level h2 { margin: 0; font-size: 1.05rem; flex: 1; min-width: 200px; }
+  .meta { font-size: .8rem; color: var(--muted); }
+  .level-bar-wrap { padding: 0 18px 12px; }
+  .level-bar { height: 6px; background: #0a121c; border-radius: 999px; overflow: hidden; }
+  .level-bar > i { display: block; height: 100%; width: 0; background: var(--ok); transition: width .2s ease; }
+  .level-progress { font-size: .78rem; color: var(--muted); margin-top: 5px; }
+  ul.tasks { list-style: none; margin: 0; padding: 0 10px 10px; }
+  ul.tasks li { border-top: 1px solid rgba(255,255,255,.045); }
+  ul.tasks li.hidden { display: none; }
+  label.task {
+    display: flex; align-items: flex-start; gap: 11px;
+    padding: 10px 8px; cursor: pointer; border-radius: 8px;
+  }
+  label.task:hover { background: rgba(255,255,255,.035); }
+  input[type="checkbox"] {
+    width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--ok);
+    cursor: pointer; flex: none;
+  }
+  .task-body { flex: 1; min-width: 0; }
+  .task-title { font-size: .92rem; }
+  .task-title.done { text-decoration: line-through; color: var(--muted); }
+  .tid { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; color: var(--accent); font-size: .82rem; margin-right: 6px; }
+  .pill {
+    display: inline-block; font-size: .7rem; border-radius: 999px;
+    padding: 1px 7px; margin-left: 6px; vertical-align: 1px;
+  }
+  .pill.req { background: rgba(90,215,255,.12); color: var(--accent); border: 1px solid rgba(90,215,255,.3); }
+  .pill.opt { background: rgba(124,156,255,.12); color: var(--accent-2); border: 1px solid rgba(124,156,255,.3); }
+  .hours { font-size: .78rem; color: var(--muted); white-space: nowrap; margin-top: 1px; }
+  footer { margin-top: 26px; color: var(--muted); font-size: .82rem; border-top: 1px solid var(--border); padding-top: 14px; }
+  footer code { background: var(--panel-2); padding: 1px 5px; border-radius: 4px; color: var(--accent); }
+  .toast { position: fixed; right: 18px; bottom: 18px; background: var(--panel-2); border: 1px solid var(--accent); color: var(--text); padding: 10px 14px; border-radius: 8px; font-size: .86rem; opacity: 0; pointer-events: none; transition: opacity .2s; }
+  .toast.show { opacity: 1; }
+  @media (max-width: 600px) {
+    .wrap { padding: 18px 12px 40px; }
+    header h1 { font-size: 1.45rem; }
+    .spacer { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1><span>GoQuest</span> · Go 语言打怪升级学习看板</h1>
+    <p class="subtitle">少量编程基础 · 每周 6 小时 · Go 专项 13 周（78h）｜任务编号与 <code>tasks.md</code> 一一对应</p>
+  </header>
+
+  <section class="hero" aria-label="总体进度">
+    <div class="hero-top">
+      <div class="rank">
+        <span class="badge" id="rankBadge">G1 语法学徒</span>
+        <span class="xp" id="xpText">0 / 590 XP</span>
+      </div>
+      <div class="stats">
+        <span>必学完成 <strong id="reqDone">0</strong> / <span id="reqTotal">27</span></span>
+        <span>选学完成 <strong id="optDone">0</strong> / <span id="optTotal">5</span></span>
+        <span>总进度 <strong id="pctText">0%</strong></span>
+      </div>
+    </div>
+    <div class="bar"><i id="totalBar"></i></div>
+  </section>
+
+  <div class="notice">
+    进度仅保存在<b>本机浏览器的 localStorage</b>（键 <code>learning_go_questboard_progress_v1</code>），<b>与 tasks.md 的 Markdown 复选框不自动同步</b>。请定期用「导出 JSON」备份；换浏览器或清理站点数据会丢失进度。
+  </div>
+
+  <div class="toolbar">
+    <div class="group" role="group" aria-label="筛选">
+      <button type="button" data-filter="all" class="active">全部任务</button>
+      <button type="button" data-filter="todo">仅看未完成</button>
+      <button type="button" data-filter="required">仅看必学</button>
+    </div>
+    <span class="spacer"></span>
+    <div class="group">
+      <button type="button" id="exportBtn">导出进度 JSON</button>
+      <label class="file-btn" for="importInput">导入进度 JSON</label>
+      <input type="file" id="importInput" accept="application/json,.json" style="display:none">
+      <button type="button" id="resetBtn" class="danger">重置进度</button>
+    </div>
+  </div>
+
+  <main id="board"></main>
+
+  <footer>
+    阶段依赖：G1 → G2 → G3 → G4 → G5；每级完成后请通过
+    <code>assignments.md</code> 对应 Boss 作业的验收标准再升级。
+    资料与项目清单见 <code>projects.md</code>，时间表与调整策略见 <code>roadmap.md</code>。
+    本计划与主计划 <code>../learning_web/README.md</code> 的 Lv.5 Go 任务衔接。
+  </footer>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var STORAGE_KEY = 'learning_go_questboard_progress_v1';
+
+  var LEVELS = [
+    {
+      id: 'G1', title: '语法学徒 · Go 基础与工具链', weeks: '第 1–2 周', hours: '12h',
+      tasks: [
+        { id: 'G1.1', title: 'Go 环境、模块与工作区', h: '2h' },
+        { id: 'G1.2', title: '基础语法与复合类型', h: '4h' },
+        { id: 'G1.3', title: '函数、接口与错误处理', h: '3h' },
+        { id: 'G1.4', title: '包组织与泛型入门', h: '2h' },
+        { id: 'G1.5', title: '里程碑 v0.1：CLI 经验值计算器', h: '1h' }
+      ]
+    },
+    {
+      id: 'G2', title: '接口工匠 · HTTP、框架与分层', weeks: '第 3–5 周', hours: '18h',
+      tasks: [
+        { id: 'G2.1', title: 'net/http 与请求生命周期', h: '3h' },
+        { id: 'G2.2', title: 'REST API 契约与路由设计', h: '3h' },
+        { id: 'G2.3', title: '用 Gin 或 chi 构建 HTTP 服务', h: '4h' },
+        { id: 'G2.4', title: '分层架构与依赖注入', h: '4h' },
+        { id: 'G2.5', title: '数据持久化：database/sql 与 pgx', h: '3h' },
+        { id: 'G2.6', title: '里程碑 v0.2：GoQuest HTTP API 可运行', h: '1h' },
+        { id: 'E2.1', title: '[选学] Echo / Fiber 框架对比', h: '3h', optional: true }
+      ]
+    },
+    {
+      id: 'G3', title: '并发与数据 · goroutine、context 与缓存异步', weeks: '第 6–8 周', hours: '18h',
+      tasks: [
+        { id: 'G3.1', title: 'goroutine 与并发模型', h: '4h' },
+        { id: 'G3.2', title: 'channel 与 select', h: '3h' },
+        { id: 'G3.3', title: 'context 与超时传播', h: '3h' },
+        { id: 'G3.4', title: 'sync 原语与并发安全数据结构', h: '3h' },
+        { id: 'G3.5', title: 'Redis 缓存与异步任务', h: '3h' },
+        { id: 'G3.6', title: '里程碑 v0.3：并发安全的 XP 与异步徽章', h: '2h' },
+        { id: 'E3.1', title: '[选学] WebSocket 实时推送', h: '5h', optional: true }
+      ]
+    },
+    {
+      id: 'G4', title: '可靠性工匠 · 测试、可观测与安全', weeks: '第 9–10 周', hours: '15h',
+      tasks: [
+        { id: 'G4.1', title: '单元测试与基准测试', h: '4h' },
+        { id: 'G4.2', title: '结构化日志与错误处理规范', h: '3h' },
+        { id: 'G4.3', title: '指标与链路追踪', h: '3h' },
+        { id: 'G4.4', title: '安全加固与质量门禁', h: '3h' },
+        { id: 'G4.5', title: '里程碑 v0.4：可诊断的 GoQuest', h: '2h' },
+        { id: 'E4.1', title: '[选学] pprof 性能剖析与逃逸分析', h: '5h', optional: true }
+      ]
+    },
+    {
+      id: 'G5', title: '服务架构师 · 部署、契约与架构决策', weeks: '第 11–13 周', hours: '15h',
+      tasks: [
+        { id: 'G5.1', title: '配置、构建与容器化', h: '3h' },
+        { id: 'G5.2', title: 'gRPC 与 protobuf 服务间契约', h: '3h' },
+        { id: 'G5.3', title: '服务边界与架构决策', h: '3h' },
+        { id: 'G5.4', title: '部署、健康检查与回滚', h: '3h' },
+        { id: 'G5.5', title: '毕业架构评审与总结', h: '3h' },
+        { id: 'E5.1', title: '[选学] Kubernetes 部署与 HPA', h: '10h', optional: true },
+        { id: 'E5.2', title: '[选学] 大型 Go 项目源码拆解', h: '长期', optional: true }
+      ]
+    }
+  ];
+
+  var RANKS = [
+    'G1 语法学徒', 'G2 接口工匠', 'G3 并发与数据',
+    'G4 可靠性工匠', 'G5 服务架构师', '毕业 · Go 服务实践者'
+  ];
+
+  var ALL_TASKS = [];
+  LEVELS.forEach(function (lv) {
+    lv.tasks.forEach(function (t) { ALL_TASKS.push({ id: t.id, optional: !!t.optional, level: lv.id }); });
+  });
+
+  var REQ_TOTAL = ALL_TASKS.filter(function (t) { return !t.optional; }).length;
+  var OPT_TOTAL = ALL_TASKS.length - REQ_TOTAL;
+  var MAX_XP = REQ_TOTAL * 20 + OPT_TOTAL * 10;
+
+  var state = { done: {}, filter: 'all', storageOk: true };
+
+  function load() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object' && parsed.done && typeof parsed.done === 'object') {
+          state.done = parsed.done;
+        }
+      }
+    } catch (e) {
+      state.storageOk = false;
+    }
+  }
+
+  function save() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ done: state.done, updatedAt: new Date().toISOString() }));
+    } catch (e) {
+      state.storageOk = false;
+      toast('无法写入 localStorage，进度仅在当前页面有效');
+    }
+  }
+
+  var toastTimer = null;
+  function toast(msg) {
+    var el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.classList.remove('show'); }, 2600);
+  }
+
+  function isDone(id) { return !!state.done[id]; }
+
+  function render() {
+    var reqDone = 0, optDone = 0, xp = 0;
+    ALL_TASKS.forEach(function (t) {
+      if (isDone(t.id)) {
+        if (t.optional) { optDone++; xp += 10; } else { reqDone++; xp += 20; }
+      }
+    });
+
+    var pct = ALL_TASKS.length ? Math.round((reqDone + optDone) / ALL_TASKS.length * 100) : 0;
+    document.getElementById('reqDone').textContent = reqDone;
+    document.getElementById('reqTotal').textContent = REQ_TOTAL;
+    document.getElementById('optDone').textContent = optDone;
+    document.getElementById('optTotal').textContent = OPT_TOTAL;
+    document.getElementById('xpText').textContent = xp + ' / ' + MAX_XP + ' XP';
+    document.getElementById('pctText').textContent = pct + '%';
+    document.getElementById('totalBar').style.width = pct + '%';
+
+    var rankIndex = 0;
+    LEVELS.forEach(function (lv, idx) {
+      var allDone = lv.tasks.every(function (t) { return !t.optional && isDone(t.id); });
+      if (allDone) rankIndex = idx + 1;
+    });
+    document.getElementById('rankBadge').textContent = RANKS[Math.min(rankIndex, RANKS.length - 1)];
+
+    var html = '';
+    LEVELS.forEach(function (lv) {
+      var lvDone = lv.tasks.filter(function (t) { return isDone(t.id); }).length;
+      var lvPct = Math.round(lvDone / lv.tasks.length * 100);
+      html += '<section class="level" data-level="' + lv.id + '">';
+      html += '<div class="level-head"><span class="lv-tag">' + lv.id + '</span><h2>' + lv.title + '</h2>';
+      html += '<span class="meta">' + lv.weeks + ' · 必学 ' + lv.hours + '</span></div>';
+      html += '<div class="level-bar-wrap"><div class="level-bar"><i style="width:' + lvPct + '%"></i></div>';
+      html += '<div class="level-progress">已完成 ' + lvDone + ' / ' + lv.tasks.length + ' 项（' + lvPct + '%）</div></div>';
+      html += '<ul class="tasks">';
+      lv.tasks.forEach(function (t) {
+        var optional = !!t.optional;
+        var done = isDone(t.id);
+        var hide = (state.filter === 'todo' && done) || (state.filter === 'required' && optional);
+        html += '<li class="' + (hide ? 'hidden' : '') + '">';
+        html += '<label class="task"><input type="checkbox" data-task="' + t.id + '"' + (done ? ' checked' : '') + '>';
+        html += '<span class="task-body"><span class="task-title' + (done ? ' done' : '') + '">';
+        html += '<span class="tid">' + t.id + '</span> ' + t.title;
+        html += '<span class="pill ' + (optional ? 'opt' : 'req') + '">' + (optional ? '选学' : '必学') + '</span>';
+        html += '</span></span><span class="hours">' + t.h + '</span></label></li>';
+      });
+      html += '</ul></section>';
+    });
+    document.getElementById('board').innerHTML = html;
+  }
+
+  document.addEventListener('change', function (e) {
+    var cb = e.target;
+    if (cb && cb.matches && cb.matches('input[type="checkbox"][data-task]')) {
+      var id = cb.getAttribute('data-task');
+      if (cb.checked) { state.done[id] = true; } else { delete state.done[id]; }
+      save();
+      render();
+    }
+  });
+
+  document.querySelectorAll('[data-filter]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      state.filter = btn.getAttribute('data-filter');
+      document.querySelectorAll('[data-filter]').forEach(function (b) { b.classList.remove('active'); });
+      btn.classList.add('active');
+      render();
+    });
+  });
+
+  document.getElementById('exportBtn').addEventListener('click', function () {
+    var data = { version: 1, exportedAt: new Date().toISOString(), done: state.done };
+    var blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'goquest-progress.json';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    toast('已导出 goquest-progress.json');
+  });
+
+  document.getElementById('importInput').addEventListener('change', function (e) {
+    var file = e.target.files && e.target.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      try {
+        var parsed = JSON.parse(reader.result);
+        if (!parsed || typeof parsed.done !== 'object' || parsed.done === null) throw new Error('bad format');
+        var valid = {};
+        ALL_TASKS.forEach(function (t) { if (parsed.done[t.id]) valid[t.id] = true; });
+        state.done = valid;
+        save();
+        render();
+        toast('已导入进度：' + Object.keys(valid).length + ' 项已完成');
+      } catch (err) {
+        toast('导入失败：请选择本看板导出的 JSON 文件');
+      }
+      e.target.value = '';
+    };
+    reader.readAsText(file);
+  });
+
+  document.getElementById('resetBtn').addEventListener('click', function () {
+    if (confirm('确定要清空所有勾选进度吗？建议先导出 JSON 备份。')) {
+      state.done = {};
+      save();
+      render();
+      toast('进度已重置');
+    }
+  });
+
+  load();
+  render();
+  if (!state.storageOk) {
+    toast('localStorage 不可用，进度无法持久保存');
+  }
+})();
+</script>
+</body>
+</html>
